@@ -101,7 +101,7 @@ def _serializavel(filtro: dict) -> dict:
 
 @app.get("/autocomplete")
 def autocomplete(prefixo: str = Query(..., min_length=2), limite: int = Query(8, ge=1, le=20)):
-    """Sugestão por prefixo de título (regex ancorada pode usar índice em campo normalizado)."""
+    """Sugestão por prefixo de título (varredura da coleção, sem índice dedicado)."""
     import re
 
     padrao = f"^{re.escape(prefixo)}"
@@ -119,6 +119,28 @@ def criar(doc: dict = Body(..., description="Documento livre; núcleo é validad
     except WriteError as e:
         raise HTTPException(422, f"Documento rejeitado pela validação do esquema: {e.details.get('errmsg')}")
     return {"id": str(res.inserted_id), "slug": doc["slug"]}
+
+
+@app.put("/titulos/{slug}")
+def editar(slug: str, campos: dict = Body(...)):
+    """Edita campos de um título (inclusive do núcleo, como a sinopse). O slug não muda."""
+    campos.pop("_id", None)
+    campos.pop("slug", None)
+    if any(k.startswith("$") for k in campos):
+        raise HTTPException(400, "Operadores não permitidos")
+    try:
+        res = titulos.update_one({"slug": slug}, {"$set": campos})
+    except WriteError as e:
+        raise HTTPException(422, f"Rejeitado pela validação: {e.details.get('errmsg')}")
+    if res.matched_count == 0:
+        raise HTTPException(404, "Título não encontrado")
+    return {"slug": slug, "atualizado": True}
+
+
+@app.delete("/titulos/{slug}", status_code=204)
+def excluir(slug: str):
+    if titulos.delete_one({"slug": slug}).deleted_count == 0:
+        raise HTTPException(404, "Título não encontrado")
 
 
 @app.patch("/titulos/{slug}/metadados")

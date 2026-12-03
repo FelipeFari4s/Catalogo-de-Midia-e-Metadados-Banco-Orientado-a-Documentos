@@ -142,7 +142,7 @@ def gerar_titulo(i: int) -> dict:
 
 
 def main() -> None:
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=10000)
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=60000)
     col = client[MONGO_DB]["titulos"]
 
     atual = col.estimated_document_count()

@@ -80,4 +80,10 @@ titulos.createIndex(
   { name: "idx_audiodescricao", sparse: true }
 );
 
+// 7) Índice por ano (filtros só por ano e faixas)
+titulos.createIndex(
+  { ano: -1 },
+  { name: "idx_ano" }
+);
+
 print("Coleção 'titulos' criada com validação e índices.");
